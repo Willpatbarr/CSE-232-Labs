@@ -14,7 +14,7 @@
  *        deque                 : A class that represents a binary search tree
  *        deque::iterator       : An iterator through BST
  * Author
- *    <your names here>
+ *    William Barr and Connor Hobbs
  ************************************************************************/
 
 #pragma once
@@ -59,11 +59,11 @@ public:
    class iterator;
    iterator begin() 
    { 
-      return iterator(); 
+      return iterator(0, this);
    }
    iterator end()   
    { 
-      return iterator(); 
+      return iterator(numElements, this);
    }
 
    // 
@@ -71,27 +71,32 @@ public:
    //
    T & front()       
    { 
-      return *(new T);
+      return data[ibFromID(0)][icFromID(0)];
    }
+
    const T & front() const 
    {
-      return *(new T);
+      return data[ibFromID(0)][icFromID(0)];
    }
+
    T & back()
    {
-      return *(new T);
+      return data[ibFromID(numElements - 1)][icFromID(numElements - 1)];
    }
+
    const T & back() const
    {
-      return *(new T);
+      return data[ibFromID(numElements - 1)][icFromID(numElements - 1)];
    }
+
    T & operator[](int id)
    {
-      return *(new T);
+      return data[ibFromID(id)][icFromID(id)];
    }
+
    const T & operator[](int id) const
    {
-      return *(new T);
+      return data[ibFromID(id)][icFromID(id)];
    }
 
    //
@@ -112,8 +117,8 @@ public:
    //
    // Status
    //
-   size_t size()  const { return 99; }
-   bool   empty() const { return false; }
+   size_t size()  const { return numElements; }
+   bool   empty() const { return numElements == 0; }
    
 #ifdef DEBUG // make this visible to the unit tests
 public:
@@ -167,13 +172,15 @@ public:
    // 
    // Construct
    //
-   iterator() 
+   iterator() : id(0), d(nullptr)
    {
    }
-   iterator(int id, deque* d) 
+
+   iterator(int id, deque* d) : id(id), d(d)
    {
    }
-   iterator(const iterator& rhs) 
+
+   iterator(const iterator& rhs) : id(rhs.id), d(rhs.d)
    { 
    }
 
@@ -182,21 +189,30 @@ public:
    //
    iterator& operator = (const iterator& rhs)
    {
+      id = rhs.id;
+      d = rhs.d;
       return *this;
    }
 
    // 
    // Compare
    //
-   bool operator != (const iterator& rhs) const { return true; }
-   bool operator == (const iterator& rhs) const { return true; }
+   bool operator != (const iterator& rhs) const
+   {
+      return !(*this == rhs);
+   }
+
+   bool operator == (const iterator& rhs) const
+   {
+      return id == rhs.id && d == rhs.d;
+   }
 
    // 
    // Access
    //
    T& operator * ()
    {
-      return *(new T);
+      return (*d)[id];
    }
 
    // 
@@ -204,26 +220,38 @@ public:
    //
    int operator - (iterator it) const
    {
-      return 99;
+      return id - it.id;
    }
+
    iterator& operator += (int offset)
    {
+      id += offset;
       return *this;
    }
+
    iterator& operator ++ ()
    {
+      ++id;
       return *this;
    }
+
    iterator operator ++ (int postfix)
    {
+      iterator temp(*this);
+      ++id;
       return *this;
    }
+
    iterator& operator -- ()
    {
+      --id;
       return *this;
    }
+
    iterator operator -- (int postfix)
    {
+      iterator temp(*this);
+      --id;
       return *this;
    }
 
@@ -242,8 +270,11 @@ private:
  * call the copy constructor on each element
  ****************************************/
 template <typename T, typename A>
-deque <T, A> ::deque(deque& rhs) 
+deque <T, A> ::deque(deque& rhs) : alloc(rhs.alloc), numCells(rhs.numCells),
+numBlocks(0), numElements(0), iaFront(0), data(nullptr)
 {
+   for (size_t i = 0; i < rhs.numElements; i++)
+      push_back(rhs[i]);
 }
 
 /*****************************************
@@ -252,8 +283,16 @@ deque <T, A> ::deque(deque& rhs)
  * call the copy constructor on each element
  ****************************************/
 template <typename T, typename A>
-deque <T, A> & deque <T, A> :: operator = (deque & rhs)
+deque <T, A>& deque <T, A> :: operator = (deque& rhs)
 {
+   if (this == &rhs)
+      return *this;
+
+   clear();
+
+   for (size_t i = 0; i < rhs.numElements; i++)
+      push_back(rhs[i]);
+
    return *this;
 }
 
