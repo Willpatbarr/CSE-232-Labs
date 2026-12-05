@@ -140,6 +140,12 @@ private:
 
    // reallocate
    void reallocate(int numBlocksNew);
+   
+   bool isAllBlocksFilled() const;
+
+   // make room for one more element; return the cell it goes in
+   T * cellForBack();
+   T * cellForFront();
 
    A    alloc;                // use alloacator for memory allocation
    size_t numCells;           // number of cells in a block
@@ -262,17 +268,32 @@ deque <T, A> & deque <T, A> :: operator = (deque & rhs)
  * add an element to the back of the deque
  ****************************************/
 template <typename T, typename A>
-void deque <T, A> ::push_back(const T& t)
+T * deque <T, A> ::cellForBack()
 {
+   int icTail = (numElements == 0) ? (int)numCells - 1
+                                   : icFromID((int)numElements - 1);
+   if (isAllBlocksFilled() && icTail == (int)numCells - 1)
+      reallocate(numBlocks == 0 ? 1 : (int)numBlocks * 2);
+
+   int ib = ibFromID((int)numElements);
+   if (data[ib] == nullptr)
+      data[ib] = alloc.allocate(numCells);
+
+   return &data[ib][icFromID((int)numElements)];
 }
 
-/*****************************************
- * DEQUE :: PUSH_BACK - move
- * add an element to the back of the deque
- ****************************************/
+template <typename T, typename A>
+void deque <T, A> ::push_back(const T& t)
+{
+   alloc.construct(cellForBack(), t);
+   numElements++;
+}
+
 template <typename T, typename A>
 void deque <T, A> ::push_back(T && t)
 {
+   alloc.construct(cellForBack(), std::move(t));
+   numElements++;
 }
 
 /*****************************************
@@ -280,17 +301,34 @@ void deque <T, A> ::push_back(T && t)
  * add an element to the front of the deque
  ****************************************/
 template <typename T, typename A>
-void deque <T, A> ::push_front(const T& t)
+T * deque <T, A> ::cellForFront()
 {
+   int icHead = (numElements == 0) ? 0 : icFromID(0);
+   if (isAllBlocksFilled() && icHead == 0)
+      reallocate(numBlocks == 0 ? 1 : (int)numBlocks * 2);
+
+   if (--iaFront < 0)
+      iaFront += (int)(numCells * numBlocks);
+
+   int ib = ibFromID(0);
+   if (data[ib] == nullptr)
+      data[ib] = alloc.allocate(numCells);
+
+   return &data[ib][icFromID(0)];
 }
 
-/*****************************************
- * DEQUE :: PUSH_FRONT - move
- * add an element to the front of the deque
- ****************************************/
+template <typename T, typename A>
+void deque <T, A> ::push_front(const T& t)
+{
+   alloc.construct(cellForFront(), t);
+   numElements++;
+}
+
 template <typename T, typename A>
 void deque <T, A> ::push_front(T&& t)
 {
+   alloc.construct(cellForFront(), std::move(t));
+   numElements++;
 }
 
 /*****************************************
@@ -327,6 +365,52 @@ void deque <T, A> ::pop_back()
 template <typename T, typename A>
 void deque <T, A> :: reallocate(int numBlocksNew)
 {
+   // 1. a new array of block pointers
+   T ** dataNew = new T * [numBlocksNew];
+
+   // 2. copy the block pointers over, front block first
+   size_t ibNew = 0;
+   if (numBlocks > 0)
+   {
+      int ibFront = ibFromID(0);
+      for (size_t ibOld = 0; ibOld < numBlocks; ibOld++, ibNew++)
+         dataNew[ibNew] = data[(ibOld + ibFront) % numBlocks];
+   }
+
+   // 3. the tail wrapped into the front block: move it to its own block
+   if (numElements > 0 && ibFromID((int)numElements - 1) == ibFromID(0)
+                       && icFromID((int)numElements - 1) < icFromID(0))
+   {
+      dataNew[ibNew] = alloc.allocate(numCells);
+      for (int ic = 0; ic <= icFromID((int)numElements - 1); ic++)
+         alloc.construct(&dataNew[ibNew][ic],
+                         std::move(dataNew[0][ic]));
+      ibNew++;
+   }
+
+   // 4. the rest of the slots are empty
+   for (; ibNew < (size_t)numBlocksNew; ibNew++)
+      dataNew[ibNew] = nullptr;
+
+   // 5. swap in the new array; the front is now in block 0
+   delete [] data;
+   data = dataNew;
+   numBlocks = numBlocksNew;
+   iaFront = iaFront % (int)numCells;
+}
+
+/*****************************************
+ * DEQUE :: IS ALL BLOCKS FILLED?
+ * return TRUE if all the blocks are filled
+ ****************************************/
+template <typename T, typename A>
+bool deque <T, A> :: isAllBlocksFilled() const
+{
+   // We have no choice but to check each block looking for a NULLPTR
+   for (size_t ib = 0; ib < numBlocks; ib++)
+      if (nullptr == data[ib])
+         return false;
+   return true;
 }
 
 
