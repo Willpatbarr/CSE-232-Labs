@@ -11,10 +11,10 @@
  *    |_____| |_____|  \______.' /_/
  *
  *    This will contain the class definition of:
- *        deque                 : A class that represents a binary search tree
- *        deque::iterator       : An iterator through BST
+ *        deque                 : A class that represents a deque
+ *        deque::iterator       : An iterator through deque
  * Author
- *    <your names here>
+ *    Connor Hobbs and William Barr
  ************************************************************************/
 
 #pragma once
@@ -46,8 +46,8 @@ public:
    deque(deque & rhs);
    ~deque()
    {
-      clear();
-      delete [] data;
+      clear();          // destroy the elements and free the blocks
+      delete [] data;   // then free the array of block pointers
    }
 
    //
@@ -140,16 +140,14 @@ private:
       return iaFromID(id) % (int)numCells;
    }
 
-   // reallocate
-   void reallocate(int numBlocksNew);
-   
-   bool isAllBlocksFilled() const;
+   void reallocate(int numBlocksNew);   // grow the array of block pointers
+   bool isAllBlocksFilled() const;      // true if no block pointer is null
 
-   // make room for one more element; return the cell it goes in
+   // make room for one more element and return the cell it goes in
    T * cellForBack();
    T * cellForFront();
 
-   A    alloc;                // use alloacator for memory allocation
+   A    alloc;                // use allocator for memory allocation
    size_t numCells;           // number of cells in a block
    size_t numBlocks;          // number of blocks in the data array
    size_t numElements;        // number of elements in the deque
@@ -266,17 +264,25 @@ deque <T, A> & deque <T, A> :: operator = (deque & rhs)
 }
 
 /*****************************************
- * DEQUE :: PUSH_BACK
- * add an element to the back of the deque
+ * DEQUE :: CELL FOR BACK
+ * Make room for one more element on the back
+ * and return the cell it goes in
  ****************************************/
 template <typename T, typename A>
 T * deque <T, A> ::cellForBack()
 {
-   int icTail = (numElements == 0) ? (int)numCells - 1
-                                   : icFromID((int)numElements - 1);
-   if (isAllBlocksFilled() && icTail == (int)numCells - 1)
-      reallocate(numBlocks == 0 ? 1 : (int)numBlocks * 2);
+   // check to see if every block is used and the back is in the last cell of its block
+   // (an empty deque has no room yet)
+   if (isAllBlocksFilled() &&
+       (numElements == 0 || icFromID((int)numElements - 1) == (int)numCells - 1))
+   {
+      if (numBlocks == 0)
+         reallocate(1);                    // the very first block
+      else
+         reallocate((int)numBlocks * 2);   // double the block pointers
+   }
 
+   // allocate the block for the new back if it is not there yet
    int ib = ibFromID((int)numElements);
    if (data[ib] == nullptr)
       data[ib] = alloc.allocate(numCells);
@@ -284,6 +290,10 @@ T * deque <T, A> ::cellForBack()
    return &data[ib][icFromID((int)numElements)];
 }
 
+/*****************************************
+ * DEQUE :: PUSH_BACK
+ * add an element to the back of the deque
+ ****************************************/
 template <typename T, typename A>
 void deque <T, A> ::push_back(const T& t)
 {
@@ -299,19 +309,30 @@ void deque <T, A> ::push_back(T && t)
 }
 
 /*****************************************
- * DEQUE :: PUSH_FRONT
- * add an element to the front of the deque
+ * DEQUE :: CELL FOR FRONT
+ * Make room for one more element on the front
+ * and return the cell it goes in
  ****************************************/
 template <typename T, typename A>
 T * deque <T, A> ::cellForFront()
 {
-   int icHead = (numElements == 0) ? 0 : icFromID(0);
-   if (isAllBlocksFilled() && icHead == 0)
-      reallocate(numBlocks == 0 ? 1 : (int)numBlocks * 2);
+   // check to see if every block is used and the front is in cell 0 of its block
+   // (an empty deque has no room yet)
+   if (isAllBlocksFilled() &&
+       (numElements == 0 || icFromID(0) == 0))
+   {
+      if (numBlocks == 0)
+         reallocate(1);                    // the very first block
+      else
+         reallocate((int)numBlocks * 2);   // double the block pointers
+   }
 
-   if (--iaFront < 0)
+   // move the front back one cell, wrapping around to the end of the array
+   iaFront--;
+   if (iaFront < 0)
       iaFront += (int)(numCells * numBlocks);
 
+   // allocate the block for the new front if it is not there yet
    int ib = ibFromID(0);
    if (data[ib] == nullptr)
       data[ib] = alloc.allocate(numCells);
@@ -319,6 +340,10 @@ T * deque <T, A> ::cellForFront()
    return &data[ib][icFromID(0)];
 }
 
+/*****************************************
+ * DEQUE :: PUSH_FRONT
+ * add an element to the front of the deque
+ ****************************************/
 template <typename T, typename A>
 void deque <T, A> ::push_front(const T& t)
 {
@@ -340,9 +365,11 @@ void deque <T, A> ::push_front(T&& t)
 template <typename T, typename A>
 void deque <T, A> ::clear()
 {
+   // destroy every element
    for (int id = 0; id < (int)numElements; id++)
       alloc.destroy(&data[ibFromID(id)][icFromID(id)]);
 
+   // free every block, but keep the array of block pointers
    for (size_t ib = 0; ib < numBlocks; ib++)
       if (data[ib] != nullptr)
       {
@@ -359,10 +386,12 @@ void deque <T, A> ::clear()
 template <typename T, typename A>
 void deque <T, A> :: pop_front()
 {
+   // destroy the front element
    int ib = ibFromID(0);
    int ic = icFromID(0);
    alloc.destroy(&data[ib][ic]);
 
+   // free the block if that was the last element living in it
    if (numElements == 1 ||
        (ic == (int)numCells - 1 && ibFromID((int)numElements - 1) != ib))
    {
@@ -370,6 +399,7 @@ void deque <T, A> :: pop_front()
       data[ib] = nullptr;
    }
 
+   // the front moves up one cell, wrapping around
    iaFront = (iaFront + 1) % (int)(numCells * numBlocks);
    numElements--;
 }
@@ -381,39 +411,46 @@ void deque <T, A> :: pop_front()
 template <typename T, typename A>
 void deque <T, A> ::pop_back()
 {
+   // destroy the back element
    int ib = ibFromID((int)numElements - 1);
    int ic = icFromID((int)numElements - 1);
    alloc.destroy(&data[ib][ic]);
 
-   if (numElements == 1 || (ic == 0 && ibFromID(0) != ib))
+   // free the block if that was the last element living in it
+   if (numElements == 1 ||
+       (ic == 0 && ibFromID(0) != ib))
    {
       alloc.deallocate(data[ib], numCells);
       data[ib] = nullptr;
    }
 
-   numElements--;
+   numElements--;   // the front does not move
 }
 
 /*****************************************
  * DEQUE :: REALLOCATE
- * Remove all the elements from a deque
+ * Grow the array of block pointers. The blocks
+ * themselves are reused, not copied
  ****************************************/
 template <typename T, typename A>
 void deque <T, A> :: reallocate(int numBlocksNew)
 {
-   // 1. a new array of block pointers
+   // new array of block pointers
    T ** dataNew = new T * [numBlocksNew];
 
-   // 2. copy the block pointers over, front block first
+   // copy the block pointers over, front block first
    size_t ibNew = 0;
    if (numBlocks > 0)
    {
-      int ibFront = ibFromID(0);
-      for (size_t ibOld = 0; ibOld < numBlocks; ibOld++, ibNew++)
-         dataNew[ibNew] = data[(ibOld + ibFront) % numBlocks];
+      int ibOld = ibFromID(0);   // start at the front block
+      for (ibNew = 0; ibNew < numBlocks; ibNew++)
+      {
+         dataNew[ibNew] = data[ibOld];
+         ibOld = (ibOld + 1) % (int)numBlocks;   // wrap around the end of the old array
+      }
    }
 
-   // 3. the tail wrapped into the front block: move it to its own block
+   // if the back wrapped into the front block, move the back to its own block
    if (numElements > 0 && ibFromID((int)numElements - 1) == ibFromID(0)
                        && icFromID((int)numElements - 1) < icFromID(0))
    {
@@ -424,11 +461,11 @@ void deque <T, A> :: reallocate(int numBlocksNew)
       ibNew++;
    }
 
-   // 4. the rest of the slots are empty
+   // the rest of the slots are empty
    for (; ibNew < (size_t)numBlocksNew; ibNew++)
       dataNew[ibNew] = nullptr;
 
-   // 5. swap in the new array; the front is now in block 0
+   // swap in the new array; the front is now in block 0
    delete [] data;
    data = dataNew;
    numBlocks = numBlocksNew;
@@ -448,8 +485,5 @@ bool deque <T, A> :: isAllBlocksFilled() const
          return false;
    return true;
 }
-
-
-
 
 } // namespace custom
