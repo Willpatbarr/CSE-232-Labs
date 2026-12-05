@@ -112,8 +112,8 @@ public:
    //
    // Status
    //
-   size_t size()  const { return 99; }
-   bool   empty() const { return false; }
+   size_t size()  const { return numElements; }
+   bool   empty() const { return numElements == 0; }
    
 #ifdef DEBUG // make this visible to the unit tests
 public:
