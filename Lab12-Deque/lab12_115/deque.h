@@ -46,6 +46,8 @@ public:
    deque(deque & rhs);
    ~deque()
    {
+      clear();
+      delete [] data;
    }
 
    //
@@ -338,6 +340,16 @@ void deque <T, A> ::push_front(T&& t)
 template <typename T, typename A>
 void deque <T, A> ::clear()
 {
+   for (int id = 0; id < (int)numElements; id++)
+      alloc.destroy(&data[ibFromID(id)][icFromID(id)]);
+
+   for (size_t ib = 0; ib < numBlocks; ib++)
+      if (data[ib] != nullptr)
+      {
+         alloc.deallocate(data[ib], numCells);
+         data[ib] = nullptr;
+      }
+   numElements = 0;
 }
 
 /*****************************************
@@ -347,6 +359,19 @@ void deque <T, A> ::clear()
 template <typename T, typename A>
 void deque <T, A> :: pop_front()
 {
+   int ib = ibFromID(0);
+   int ic = icFromID(0);
+   alloc.destroy(&data[ib][ic]);
+
+   if (numElements == 1 ||
+       (ic == (int)numCells - 1 && ibFromID((int)numElements - 1) != ib))
+   {
+      alloc.deallocate(data[ib], numCells);
+      data[ib] = nullptr;
+   }
+
+   iaFront = (iaFront + 1) % (int)(numCells * numBlocks);
+   numElements--;
 }
 
 /*****************************************
@@ -356,6 +381,17 @@ void deque <T, A> :: pop_front()
 template <typename T, typename A>
 void deque <T, A> ::pop_back()
 {
+   int ib = ibFromID((int)numElements - 1);
+   int ic = icFromID((int)numElements - 1);
+   alloc.destroy(&data[ib][ic]);
+
+   if (numElements == 1 || (ic == 0 && ibFromID(0) != ib))
+   {
+      alloc.deallocate(data[ib], numCells);
+      data[ib] = nullptr;
+   }
+
+   numElements--;
 }
 
 /*****************************************
