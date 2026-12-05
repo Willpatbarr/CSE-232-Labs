@@ -47,14 +47,12 @@ public:
       test_constructCopy_empty();
       test_constructCopy_standard();
       test_constructCopy_wrapped();
-
       // Assign
       test_assign_emptyToEmpty();
       test_assign_emptyToStandard();
       test_assign_standardToStandard();
       test_assign_standardToEmpty();
       test_assign_wrapped();
-
       // Iterator
       test_iterator_begin_empty();
       test_iterator_begin_standard();
@@ -65,7 +63,6 @@ public:
       test_iterator_add_withinBlock();
       test_iterator_add_betweenBlocks();
       test_iterator_difference_standard();
-
       // Access
       test_back_readStandard();
       test_back_readWrapped();
@@ -77,7 +74,6 @@ public:
       test_subscript_readWrapped();
       test_subscript_writeStandard();
       test_subscript_writeWrapped();
-
       // Insert
       test_pushback_empty();
       test_pushback_roomNoWrap();
@@ -97,14 +93,13 @@ public:
       test_popfront_unwrap();
       test_popfront_standard();
       test_popfront_lastElement();
-      test_popfront_lastInBlock(); 
+      test_popfront_lastInBlock();
       test_popfront_complex();
       test_popback_unwrap();
       test_popback_standard();
       test_popback_lastElement();
       test_popback_lastInBlock();
       test_popback_complex();
-
       // Status
       test_size_empty();
       test_size_standard();
@@ -159,10 +154,32 @@ public:
       //                      +----+----+----+
       //                      |    |    |    |
       //                      +----+----+----+
+      custom::deque<Spy> d;
+      d.numBlocks = 3;
+      d.numCells = 3;
+      d.iaFront = 3;
       // exercise
+      int ib0 = d.ibFromID(0);
+      int ib1 = d.ibFromID(1);
+      int ib2 = d.ibFromID(2);
+      int ib3 = d.ibFromID(3);
+      int ib4 = d.ibFromID(4);
+      int ib5 = d.ibFromID(5);
+      int ib6 = d.ibFromID(6);
+      int ib7 = d.ibFromID(7);
+      int ib8 = d.ibFromID(8);
       // verify
-      assertUnit(NOT_YET_IMPLEMENTED);
+      assertUnit(ib0 == 1);
+      assertUnit(ib1 == 1);
+      assertUnit(ib2 == 1);
+      assertUnit(ib3 == 2);
+      assertUnit(ib4 == 2);
+      assertUnit(ib5 == 2);
+      assertUnit(ib6 == 0);
+      assertUnit(ib7 == 0);
+      assertUnit(ib8 == 0);
       // teardown
+      teardownStandardFixture(d);
    }
 
    // Cell from Deque where numBlocks = 4, numCells = 1
@@ -538,9 +555,34 @@ public:
       //       +----+----+----+----+
       //       |    | // | // |    |
       //       +----+----+----+----+
+      custom::deque<Spy> d;
+      d.numCells = 2;
+      d.numElements = 3;
+      d.numBlocks = 4;
+      d.data = new Spy * [4];
+      d.data[0] = d.alloc.allocate(d.numCells);
+      d.data[1] = nullptr;
+      d.data[2] = nullptr;
+      d.data[3] = d.alloc.allocate(d.numCells);
+      d.alloc.construct(&d.data[3][0], Spy(11));
+      d.alloc.construct(&d.data[3][1], Spy(28));
+      d.alloc.construct(&d.data[0][0], Spy(31));
+      d.iaFront = 6;
+      Spy* pBlockFront = d.data[3];
+      Spy* pBlockBack  = d.data[0];
+      Spy::reset();
       // exercise
+      d.reallocate(5);
       // verify
-      assertUnit(NOT_YET_IMPLEMENTED);
+      assertUnit(Spy::numCopy() == 0);
+      assertUnit(Spy::numAlloc() == 0);
+      assertUnit(Spy::numAssign() == 0);
+      assertUnit(Spy::numDelete() == 0);
+      assertUnit(Spy::numDefault() == 0);
+      assertUnit(Spy::numNondefault() == 0);
+      assertUnit(Spy::numCopyMove() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
+      assertUnit(Spy::numDestructor() == 0);
       //   iaFront
       //   +----+----+   +----+----+ 
       //   | 11 | 28 |   | 31 |    | 
@@ -549,7 +591,28 @@ public:
       //          +----+----+----+----+----+
       //          |    |    | // | // | // |
       //          +----+----+----+----+----+
+      assertUnit(d.numElements == 3);
+      assertUnit(d.iaFront == 0);
+      assertUnit(d.numBlocks == 5);
+      assertUnit(d.numCells == 2);
+      assertUnit(d.data != nullptr);
+      if (d.data)
+      {
+         assertUnit(d.data[0] == pBlockFront);
+         if (d.data[0])
+         {
+            assertUnit(d.data[0][0] == Spy(11));
+            assertUnit(d.data[0][1] == Spy(28));
+         }
+         assertUnit(d.data[1] == pBlockBack);
+         if (d.numBlocks > 1 && d.data[1])
+            assertUnit(d.data[1][0] == Spy(31));
+         assertUnit(d.data[2] == nullptr);
+         assertUnit(d.data[3] == nullptr);
+         assertUnit(d.data[4] == nullptr);
+      }
       // teardown
+      teardownStandardFixture(d);
    }
 
    // wrapping complex - worst case scenario
@@ -1241,11 +1304,24 @@ public:
       //          +----+----+----+----+
       //          | // |    |    | // |
       //          +----+----+----+----+
+      custom::deque<Spy> d;
+      setupStandardFixture(d);
+      d.alloc.construct(&d.data[2][2], Spy(79));
+      d.numElements = 5;
+      Spy s(99);
+      Spy::reset();
       // exercise
+      d.push_back(s);
       // verify
-      assertUnit(NOT_YET_IMPLEMENTED);
-      // copy 99
-      // allocate 99
+      assertUnit(Spy::numCopy() == 1);   // copy 99
+      assertUnit(Spy::numAlloc() == 1);   // allocate 99
+      assertUnit(Spy::numAssign() == 0);
+      assertUnit(Spy::numDelete() == 0);
+      assertUnit(Spy::numDefault() == 0);
+      assertUnit(Spy::numNondefault() == 0);
+      assertUnit(Spy::numCopyMove() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
+      assertUnit(Spy::numDestructor() == 0);
       //      0     1    2       0    1    2      0    1    2
       //    +----+----+----+  +----+----+----+  +----+----+----+
       //    |    | 31 | 49 |  | 55 | 67 | 79 |  | 99 |    |    |
@@ -1254,7 +1330,31 @@ public:
       //                 +----+----+----+----+
       //                 | // |    |    |    |
       //                 +----+----+----+----+
+      assertUnit(d.numElements == 6);
+      assertUnit(d.iaFront == 4);
+      assertUnit(d.numBlocks == 4);
+      assertUnit(d.numCells == 3);
+      assertUnit(d.data != nullptr);
+      if (d.data)
+      {
+         assertUnit(d.data[2] != nullptr);
+         if (d.data[2])
+            assertUnit(d.data[2][2] == Spy(79));
+         assertUnit(d.data[3] != nullptr);
+         if (d.data[3] && d.numElements == 6)
+         {
+            assertUnit(d.data[3][0] == Spy(99));
+            // put the standard fixture back
+            d.alloc.destroy(&d.data[3][0]);
+            d.alloc.deallocate(d.data[3], d.numCells);
+            d.data[3] = nullptr;
+            d.alloc.destroy(&d.data[2][2]);
+            d.numElements = 4;
+         }
+      }
+      assertStandardFixture(d);
       // teardown
+      teardownStandardFixture(d);
    }
 
    // add an element that involves going into the wrapped state
@@ -1522,11 +1622,25 @@ public:
       //          +----+----+----+----+
       //          | // |    |    | // |
       //          +----+----+----+----+
+      custom::deque<Spy> d;
+      setupStandardFixture(d);
+      d.alloc.construct(&d.data[1][0], Spy(28));
+      d.numElements = 5;
+      d.iaFront = 3;
+      Spy s(99);
+      Spy::reset();
       // exercise
+      d.push_front(s);
       // verify
-      assertUnit(NOT_YET_IMPLEMENTED);
-      // copy 99
-      // allocate 99
+      assertUnit(Spy::numCopy() == 1);   // copy 99
+      assertUnit(Spy::numAlloc() == 1);   // allocate 99
+      assertUnit(Spy::numAssign() == 0);
+      assertUnit(Spy::numDelete() == 0);
+      assertUnit(Spy::numDefault() == 0);
+      assertUnit(Spy::numNondefault() == 0);
+      assertUnit(Spy::numCopyMove() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
+      assertUnit(Spy::numDestructor() == 0);
       //              iaFront
       //      0     1    2       0    1    2      0    1    2
       //    +----+----+----+  +----+----+----+  +----+----+----+
@@ -1536,7 +1650,32 @@ public:
       //                      +----+----+----+----+
       //                      |    |    |    | // |
       //                      +----+----+----+----+
+      assertUnit(d.numElements == 6);
+      assertUnit(d.iaFront == 2);
+      assertUnit(d.numBlocks == 4);
+      assertUnit(d.numCells == 3);
+      assertUnit(d.data != nullptr);
+      if (d.data)
+      {
+         assertUnit(d.data[1] != nullptr);
+         if (d.data[1])
+            assertUnit(d.data[1][0] == Spy(28));
+         assertUnit(d.data[0] != nullptr);
+         if (d.data[0] && d.numElements == 6)
+         {
+            assertUnit(d.data[0][2] == Spy(99));
+            // put the standard fixture back
+            d.alloc.destroy(&d.data[0][2]);
+            d.alloc.deallocate(d.data[0], d.numCells);
+            d.data[0] = nullptr;
+            d.alloc.destroy(&d.data[1][0]);
+            d.numElements = 4;
+            d.iaFront = 4;
+         }
+      }
+      assertStandardFixture(d);
       // teardown
+      teardownStandardFixture(d);
    }
 
    // add an element that involves going into the wrapped state
@@ -1955,11 +2094,25 @@ public:
       //          +----+----+----+----+
       //          | // |    |    | // |
       //          +----+----+----+----+
+      custom::deque<Spy> d;
+      setupStandardFixture(d);
+      d.alloc.destroy(&d.data[1][1]);
+      d.numElements = 3;
+      d.iaFront = 5;
+      Spy* pBlock = d.data[2];
+      Spy::reset();
       // exercise
+      d.pop_front();
       // verify
-      assertUnit(NOT_YET_IMPLEMENTED);
-      // delete 49
-      // destroy 49
+      assertUnit(Spy::numDelete() == 1);   // delete 49
+      assertUnit(Spy::numDestructor() == 1);   // destroy 49
+      assertUnit(Spy::numCopy() == 0);
+      assertUnit(Spy::numAlloc() == 0);
+      assertUnit(Spy::numAssign() == 0);
+      assertUnit(Spy::numDefault() == 0);
+      assertUnit(Spy::numNondefault() == 0);
+      assertUnit(Spy::numCopyMove() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
       //             iaFront
       //                         0    1    2
       //                      +----+----+----+
@@ -1969,7 +2122,25 @@ public:
       //          +----+----+----+----+
       //          | // | // |    | // |
       //          +----+----+----+----+
+      assertUnit(d.numElements == 2);
+      assertUnit(d.iaFront == 6);
+      assertUnit(d.numBlocks == 4);
+      assertUnit(d.numCells == 3);
+      assertUnit(d.data != nullptr);
+      if (d.data)
+      {
+         assertUnit(d.data[0] == nullptr);
+         assertUnit(d.data[1] == nullptr);
+         assertUnit(d.data[2] == pBlock);
+         if (d.data[2])
+         {
+            assertUnit(d.data[2][0] == Spy(55));
+            assertUnit(d.data[2][1] == Spy(67));
+         }
+         assertUnit(d.data[3] == nullptr);
+      }
       // teardown
+      teardownStandardFixture(d);
    }
 
    // pretty much the worst case scenario
@@ -2280,11 +2451,36 @@ public:
       //   +----+----+----+----+----+----+----+
       //   |    | // | // | // | // | // |    |
       //   +----+----+----+----+----+----+----+
+      custom::deque<Spy> d;
+      d.numCells = 3;
+      d.numElements = 3;
+      d.numBlocks = 7;
+      d.data = new Spy * [7];
+      d.data[0] = d.alloc.allocate(d.numCells);
+      d.data[1] = nullptr;
+      d.data[2] = nullptr;
+      d.data[3] = nullptr;
+      d.data[4] = nullptr;
+      d.data[5] = nullptr;
+      d.data[6] = d.alloc.allocate(d.numCells);
+      d.alloc.construct(&d.data[6][1], Spy(59));
+      d.alloc.construct(&d.data[6][2], Spy(67));
+      d.alloc.construct(&d.data[0][0], Spy(79));
+      d.iaFront = 19;
+      Spy* pBlock = d.data[6];
+      Spy::reset();
       // exercise
+      d.pop_back();
       // verify
-      assertUnit(NOT_YET_IMPLEMENTED);
-      // delete 79
-      // destroy 79
+      assertUnit(Spy::numDelete() == 1);   // delete 79
+      assertUnit(Spy::numDestructor() == 1);   // destroy 79
+      assertUnit(Spy::numCopy() == 0);
+      assertUnit(Spy::numAlloc() == 0);
+      assertUnit(Spy::numAssign() == 0);
+      assertUnit(Spy::numDefault() == 0);
+      assertUnit(Spy::numNondefault() == 0);
+      assertUnit(Spy::numCopyMove() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
       //   iaFront
       //                            iaFront
       //                       +----+----+----+
@@ -2294,7 +2490,29 @@ public:
       //   +----+----+----+----+----+----+----+
       //   | // | // | // | // | // | // |    |
       //   +----+----+----+----+----+----+----+
+      assertUnit(d.numElements == 2);
+      assertUnit(d.iaFront == 19);
+      assertUnit(d.numBlocks == 7);
+      assertUnit(d.numCells == 3);
+      assertUnit(d.data != nullptr);
+      if (d.data)
+      {
+         assertUnit(d.data[0] == nullptr);
+         assertUnit(d.data[1] == nullptr);
+         assertUnit(d.data[2] == nullptr);
+         assertUnit(d.data[3] == nullptr);
+         assertUnit(d.data[4] == nullptr);
+         assertUnit(d.data[5] == nullptr);
+         assertUnit(d.data[6] == pBlock);
+         if (d.data[6])
+         {
+            assertUnit(d.data[6][1] == Spy(59));
+            assertUnit(d.data[6][2] == Spy(67));
+         }
+      }
       // teardown
+      teardownStandardFixture(d);         // frees blocks 0 to 4 only
+      d.alloc.deallocate(pBlock, 3);
    }
 
 
