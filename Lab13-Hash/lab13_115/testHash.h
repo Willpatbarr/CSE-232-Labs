@@ -208,16 +208,45 @@ public:
       //    +----+----+----+----+
       //    | 31 | 49 | 67 | 59 |
       //    +----+----+----+----+
+      std::vector<Spy> v{Spy(31), Spy(49), Spy(67), Spy(59)};
+      Spy::reset();
       // exercise
+      custom::unordered_set<Spy> us(v.begin(), v.end());
       // verify
-      assertUnit(NOT_YET_IMPLEMENTED);
-      // allocate 31, 49, 67, 59
-      // copy 31, 49, 67, 59
-      // h[0] --> 31 
+      assertUnit(Spy::numAlloc() == 4);   // allocate 31, 49, 67, 59
+      assertUnit(Spy::numCopy() == 4);   // copy 31, 49, 67, 59
+      assertUnit(Spy::numCopyMove() == 0);
+      assertUnit(Spy::numDestructor() == 0);
+      assertUnit(Spy::numDelete() == 0);
+      assertUnit(Spy::numAssign() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
+      assertUnit(Spy::numDefault() == 0);
+      assertUnit(Spy::numNondefault() == 0);
+      // h[0] --> 31
       // h[1] --> 49 67
-      // h[2] --> 59 
+      // h[2] --> 59
       // h[3] -->
+      assertUnit(us.numElements == 4);
+      assertUnit(us.buckets.size() == 4);
+      assertUnit(us.maxLoadFactor == (float)1.0);
+      if (us.buckets.size() == 4)
+      {
+         assertUnit(us.buckets[0].size() == 1);
+         assertUnit(us.buckets[1].size() == 2);
+         assertUnit(us.buckets[2].size() == 1);
+         assertUnit(us.buckets[3].size() == 0);
+         if (!us.buckets[0].empty())
+            assertUnit(us.buckets[0].front() == Spy(31));
+         if (!us.buckets[1].empty())
+         {
+            assertUnit(us.buckets[1].front() == Spy(49));
+            assertUnit(us.buckets[1].back() == Spy(67));
+         }
+         if (!us.buckets[2].empty())
+            assertUnit(us.buckets[2].front() == Spy(59));
+      }
       // teardown
+      teardownStandardFixture(us);
    } 
 
    // copy an empty set

@@ -188,15 +188,37 @@ public:
    // construct with a size of three and fill
    void test_construct_sizeThreeFill()
    {  // setup
+      Spy s(99);
+      Spy::reset();
       // exercise
+      custom::list<Spy> l(3, s);
       // verify
-      // copy [99][99][99]
-      // allocate [99][99][99]
-      assertUnit(NOT_YET_IMPLEMENTED);
+      assertUnit(Spy::numCopy() == 3);   // copy [99][99][99]
+      assertUnit(Spy::numAlloc() == 3);   // allocate [99][99][99]
+      assertUnit(Spy::numCopyMove() == 0);
+      assertUnit(Spy::numDestructor() == 0);
+      assertUnit(Spy::numDelete() == 0);
+      assertUnit(Spy::numAssign() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
+      assertUnit(Spy::numDefault() == 0);
+      assertUnit(Spy::numNondefault() == 0);
       //    +----+   +----+   +----+
       //    | 99 | - | 99 | - | 99 |
-      //    +----+   +----+   +----+      
+      //    +----+   +----+   +----+
+      assertUnit(l.numElements == 3);
+      if (l.numElements == 3)
+      {
+         assertUnit(l.pHead->data == Spy(99));
+         assertUnit(l.pHead->pNext->data == Spy(99));
+         assertUnit(l.pHead->pNext->pNext->data == Spy(99));
+         assertUnit(l.pHead->pPrev == nullptr);
+         assertUnit(l.pTail->pNext == nullptr);
+         assertUnit(l.pTail->data == Spy(99));
+         assertUnit(l.pTail->pPrev->data == Spy(99));
+         assertUnit(l.pTail->pPrev->pPrev->data == Spy(99));
+      }
       // teardown
+      teardownStandardFixture(l);
    }
 
    /***************************************
@@ -491,11 +513,26 @@ public:
    {  // setup
       //    +----+   +----+   +----+
       //    | 11 | - | 26 | - | 31 |
-      //    +----+   +----+   +----+      
+      //    +----+   +----+   +----+
+      custom::list<Spy> l;
+      setupStandardFixture(l);
+      Spy::reset();
       // exercise
+      size_t size = l.size();
       // verify
-      assertUnit(NOT_YET_IMPLEMENTED);
+      assertUnit(size == 3);
+      assertUnit(Spy::numAlloc() == 0);
+      assertUnit(Spy::numCopy() == 0);
+      assertUnit(Spy::numCopyMove() == 0);
+      assertUnit(Spy::numDestructor() == 0);
+      assertUnit(Spy::numDelete() == 0);
+      assertUnit(Spy::numAssign() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
+      assertUnit(Spy::numDefault() == 0);
+      assertUnit(Spy::numNondefault() == 0);
+      assertStandardFixture(l);
       // teardown
+      teardownStandardFixture(l);
    }
 
    // graph with one node
@@ -637,29 +674,38 @@ public:
 
    void test_assign_bigToSmall()
    {  // setup
-      // lSrc   pHead             pTail
-      //       +----+   +----+   +----+
-      //       | 11 | - | 26 | - | 31 |
-      //       +----+   +----+   +----+
-      // lDes   pHead    pTail
-      //       +----+   +----+
-      //       | 85 | - | 99 |
-      //       +----+   +----+
+      // lSrc
+      //    +----+   +----+   +----+
+      //    | 11 | - | 26 | - | 31 |
+      //    +----+   +----+   +----+
+      custom::list<Spy> lSrc;
+      setupStandardFixture(lSrc);
+      // lDes
+      //    +----+   +----+
+      //    | 85 | - | 99 |
+      //    +----+   +----+
+      custom::list<Spy> lDes;
+      lDes.push_back(Spy(85));
+      lDes.push_back(Spy(99));
+      Spy::reset();
       // exercise
+      lDes = lSrc;
       // verify
-      // assign [11][26]
-      // copy construct [31]
-      // allocate [31]
-      assertUnit(NOT_YET_IMPLEMENTED);
-      // lSrc   pHead             pTail
-      //       +----+   +----+   +----+
-      //       | 11 | - | 26 | - | 31 |
-      //       +----+   +----+   +----+
-      // lDes   pHead             pTail
-      //       +----+   +----+   +----+
-      //       | 11 | - | 26 | - | 31 |
-      //       +----+   +----+   +----+
+      assertUnit(Spy::numAssign() == 2);   // assign [11][26]
+      assertUnit(Spy::numCopy() == 1);   // copy [31]
+      assertUnit(Spy::numAlloc() == 1);   // allocate [31]
+      assertUnit(Spy::numCopyMove() == 0);
+      assertUnit(Spy::numDestructor() == 0);
+      assertUnit(Spy::numDelete() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
+      assertUnit(Spy::numDefault() == 0);
+      assertUnit(Spy::numNondefault() == 0);
+      assertUnit(lSrc.pHead != lDes.pHead);
+      assertStandardFixture(lSrc);
+      assertStandardFixture(lDes);
       // teardown
+      teardownStandardFixture(lSrc);
+      teardownStandardFixture(lDes);
    }  
 
    // assign a small list of 3 onto a larger one of 4
@@ -886,15 +932,27 @@ public:
 
    void test_clear_standard()
    {  // setup
-      //        pHead             pTail
-      //       +----+   +----+   +----+
-      //       | 11 | - | 26 | - | 31 |
-      //       +----+   +----+   +----+
+      //    +----+   +----+   +----+
+      //    | 11 | - | 26 | - | 31 |
+      //    +----+   +----+   +----+
+      custom::list<Spy> l;
+      setupStandardFixture(l);
+      Spy::reset();
       // exercise
+      l.clear();
       // verify
-      // destroy [11][26][31]
-      // delete [11][26][31]
-      assertUnit(NOT_YET_IMPLEMENTED);
+      assertUnit(Spy::numDestructor() == 3);   // destroy [11][26][31]
+      assertUnit(Spy::numDelete() == 3);   // delete [11][26][31]
+      assertUnit(Spy::numAlloc() == 0);
+      assertUnit(Spy::numCopy() == 0);
+      assertUnit(Spy::numCopyMove() == 0);
+      assertUnit(Spy::numAssign() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
+      assertUnit(Spy::numDefault() == 0);
+      assertUnit(Spy::numNondefault() == 0);
+      assertEmptyFixture(l);
+      // teardown
+      teardownStandardFixture(l);
    }  // teardown
 
 
@@ -941,20 +999,44 @@ public:
    // push an element onto the back of the standard fixture
    void test_pushback_standard()
    {  // setup
-      //        pHead             pTail
-      //       +----+   +----+   +----+
-      //       | 11 | - | 26 | - | 31 |
-      //       +----+   +----+   +----+
+      //    +----+   +----+   +----+
+      //    | 11 | - | 26 | - | 31 |
+      //    +----+   +----+   +----+
+      custom::list<Spy> l;
+      setupStandardFixture(l);
+      Spy s(99);
+      Spy::reset();
       // exercise
+      l.push_back(s);
       // verify
-      // copy [99]
-      // allocate [99]
-      assertUnit(NOT_YET_IMPLEMENTED);
-      //        pHead                      pTail
-      //       +----+   +----+   +----+   +----+
-      //       | 11 | - | 26 | - | 31 | - | 99 |
-      //       +----+   +----+   +----+   +----+
+      assertUnit(Spy::numCopy() == 1);   // copy [99]
+      assertUnit(Spy::numAlloc() == 1);   // allocate [99]
+      assertUnit(Spy::numCopyMove() == 0);
+      assertUnit(Spy::numDestructor() == 0);
+      assertUnit(Spy::numDelete() == 0);
+      assertUnit(Spy::numAssign() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
+      assertUnit(Spy::numDefault() == 0);
+      assertUnit(Spy::numNondefault() == 0);
+      //    +----+   +----+   +----+   +----+
+      //    | 11 | - | 26 | - | 31 | - | 99 |
+      //    +----+   +----+   +----+   +----+
+      assertUnit(l.numElements == 4);
+      if (l.numElements == 4)
+      {
+         assertUnit(l.pHead->data == Spy(11));
+         assertUnit(l.pHead->pNext->data == Spy(26));
+         assertUnit(l.pHead->pNext->pNext->data == Spy(31));
+         assertUnit(l.pHead->pNext->pNext->pNext->data == Spy(99));
+         assertUnit(l.pHead->pPrev == nullptr);
+         assertUnit(l.pTail->pNext == nullptr);
+         assertUnit(l.pTail->data == Spy(99));
+         assertUnit(l.pTail->pPrev->data == Spy(31));
+         assertUnit(l.pTail->pPrev->pPrev->data == Spy(26));
+         assertUnit(l.pTail->pPrev->pPrev->pPrev->data == Spy(11));
+      }
       // teardown
+      teardownStandardFixture(l);
    }   
 
    // push back to an empty list
@@ -1246,20 +1328,28 @@ public:
    // remove an element from the back of the standard fixture
    void test_popback_standard()
    {  // setup
-      //        pHead                      pTail
-      //       +----+   +----+   +----+   +----+
-      //       | 11 | - | 26 | - | 31 | - | 99 |
-      //       +----+   +----+   +----+   +----+
+      //    +----+   +----+   +----+   +----+
+      //    | 11 | - | 26 | - | 31 | - | 99 |
+      //    +----+   +----+   +----+   +----+
+      custom::list<Spy> l;
+      setupStandardFixture(l);
+      l.push_back(Spy(99));
+      Spy::reset();
       // exercise
+      l.pop_back();
       // verify
-      // destroy [99]
-      // delete [99]
-      assertUnit(NOT_YET_IMPLEMENTED);
-      //        pHead             pTail
-      //       +----+   +----+   +----+
-      //       | 11 | - | 26 | - | 31 |
-      //       +----+   +----+   +----+
+      assertUnit(Spy::numDestructor() == 1);   // destroy [99]
+      assertUnit(Spy::numDelete() == 1);   // delete [99]
+      assertUnit(Spy::numAlloc() == 0);
+      assertUnit(Spy::numCopy() == 0);
+      assertUnit(Spy::numCopyMove() == 0);
+      assertUnit(Spy::numAssign() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
+      assertUnit(Spy::numDefault() == 0);
+      assertUnit(Spy::numNondefault() == 0);
+      assertStandardFixture(l);
       // teardown
+      teardownStandardFixture(l);
    }
 
    /***************************************
@@ -1473,19 +1563,42 @@ public:
    // write the element to the back of the standard list
    void test_back_standardWrite()
    {  // setup
-      //        pHead             pTail
-      //       +----+   +----+   +----+
-      //       | 11 | - | 26 | - | 31 |
-      //       +----+   +----+   +----+
+      //    +----+   +----+   +----+
+      //    | 11 | - | 26 | - | 31 |
+      //    +----+   +----+   +----+
+      custom::list<Spy> l;
+      setupStandardFixture(l);
+      Spy s(99);
+      Spy::reset();
       // exercise
+      l.back() = s;
       // verify
-      // assign 99 to [31]
-      assertUnit(NOT_YET_IMPLEMENTED);
-      // l      pHead             pTail
-      //       +----+   +----+   +----+
-      //       | 11 | - | 26 | - | 99 |
-      //       +----+   +----+   +----+
+      assertUnit(Spy::numAssign() == 1);   // assign 99 to [31]
+      assertUnit(Spy::numAlloc() == 0);
+      assertUnit(Spy::numCopy() == 0);
+      assertUnit(Spy::numCopyMove() == 0);
+      assertUnit(Spy::numDestructor() == 0);
+      assertUnit(Spy::numDelete() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
+      assertUnit(Spy::numDefault() == 0);
+      assertUnit(Spy::numNondefault() == 0);
+      //    +----+   +----+   +----+
+      //    | 11 | - | 26 | - | 99 |
+      //    +----+   +----+   +----+
+      assertUnit(l.numElements == 3);
+      if (l.numElements == 3)
+      {
+         assertUnit(l.pHead->data == Spy(11));
+         assertUnit(l.pHead->pNext->data == Spy(26));
+         assertUnit(l.pHead->pNext->pNext->data == Spy(99));
+         assertUnit(l.pHead->pPrev == nullptr);
+         assertUnit(l.pTail->pNext == nullptr);
+         assertUnit(l.pTail->data == Spy(99));
+         assertUnit(l.pTail->pPrev->data == Spy(26));
+         assertUnit(l.pTail->pPrev->pPrev->data == Spy(11));
+      }
       // teardown
+      teardownStandardFixture(l);
    }
 
     /***************************************
@@ -1611,20 +1724,48 @@ public:
    // insert an element onto the middle of the standard list
    void test_insert_standardMiddle()
    {  // setup
-      //       +----+   +----+   +----+
-      //       | 11 | - | 26 | - | 31 |
-      //       +----+   +----+   +----+
-      //                  it
+      //    +----+   +----+   +----+
+      //    | 11 | - | 26 | - | 31 |
+      //    +----+   +----+   +----+
+      custom::list<Spy> l;
+      setupStandardFixture(l);
+      Spy s(99);
+      custom::list<Spy>::iterator it(l.pHead->pNext);   // on [26]
+      custom::list<Spy>::iterator itReturn;
+      Spy::reset();
       // exercise
+      itReturn = l.insert(it, s);
       // verify
-      // copy [99]
-      // allocate [99]
-      //       +----+   +----+   +----+   +----+
-      //       | 11 | - | 99 | - | 26 | - | 31 |
-      //       +----+   +----+   +----+   +----+
-      //               itReturn    it
-      assertUnit(NOT_YET_IMPLEMENTED);
+      assertUnit(Spy::numCopy() == 1);   // copy [99]
+      assertUnit(Spy::numAlloc() == 1);   // allocate [99]
+      assertUnit(Spy::numCopyMove() == 0);
+      assertUnit(Spy::numDestructor() == 0);
+      assertUnit(Spy::numDelete() == 0);
+      assertUnit(Spy::numAssign() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
+      assertUnit(Spy::numDefault() == 0);
+      assertUnit(Spy::numNondefault() == 0);
+      assertUnit(itReturn.p == l.pHead->pNext);
+      assertUnit(it.p == l.pHead->pNext->pNext);
+      //    +----+   +----+   +----+   +----+
+      //    | 11 | - | 99 | - | 26 | - | 31 |
+      //    +----+   +----+   +----+   +----+
+      assertUnit(l.numElements == 4);
+      if (l.numElements == 4)
+      {
+         assertUnit(l.pHead->data == Spy(11));
+         assertUnit(l.pHead->pNext->data == Spy(99));
+         assertUnit(l.pHead->pNext->pNext->data == Spy(26));
+         assertUnit(l.pHead->pNext->pNext->pNext->data == Spy(31));
+         assertUnit(l.pHead->pPrev == nullptr);
+         assertUnit(l.pTail->pNext == nullptr);
+         assertUnit(l.pTail->data == Spy(31));
+         assertUnit(l.pTail->pPrev->data == Spy(26));
+         assertUnit(l.pTail->pPrev->pPrev->data == Spy(99));
+         assertUnit(l.pTail->pPrev->pPrev->pPrev->data == Spy(11));
+      }
       // teardown
+      teardownStandardFixture(l);
    }
 
    // insert an element onto the end of the standard list
@@ -1978,22 +2119,42 @@ public:
    // erase the element from the middle of a list
    void test_erase_standardMiddle()
    {  // setup
-      //        pHead             pTail
-      //       +----+   +----+   +----+
-      //       | 11 | - | 26 | - | 31 |
-      //       +----+   +----+   +----+
-      //                  itErase
+      //    +----+   +----+   +----+
+      //    | 11 | - | 26 | - | 31 |
+      //    +----+   +----+   +----+
+      custom::list<Spy> l;
+      setupStandardFixture(l);
+      custom::list<Spy>::iterator itErase(l.pHead->pNext);   // on [26]
+      custom::list<Spy>::iterator itReturn;
+      Spy::reset();
       // exercise
+      itReturn = l.erase(itErase);
       // verify
-      // destroy [26]
-      // free [26]
-      assertUnit(NOT_YET_IMPLEMENTED);
-      //        pHead    pTail
-      //       +----+   +----+
-      //       | 11 | - | 31 |
-      //       +----+   +----+
-      //                  itReturn
+      assertUnit(Spy::numDestructor() == 1);   // destroy [26]
+      assertUnit(Spy::numDelete() == 1);   // delete [26]
+      assertUnit(Spy::numAlloc() == 0);
+      assertUnit(Spy::numCopy() == 0);
+      assertUnit(Spy::numCopyMove() == 0);
+      assertUnit(Spy::numAssign() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
+      assertUnit(Spy::numDefault() == 0);
+      assertUnit(Spy::numNondefault() == 0);
+      assertUnit(itReturn.p == l.pTail);
+      //    +----+   +----+
+      //    | 11 | - | 31 |
+      //    +----+   +----+
+      assertUnit(l.numElements == 2);
+      if (l.numElements == 2)
+      {
+         assertUnit(l.pHead->data == Spy(11));
+         assertUnit(l.pHead->pNext->data == Spy(31));
+         assertUnit(l.pHead->pPrev == nullptr);
+         assertUnit(l.pTail->pNext == nullptr);
+         assertUnit(l.pTail->data == Spy(31));
+         assertUnit(l.pTail->pPrev->data == Spy(11));
+      }
       // teardown
+      teardownStandardFixture(l);
    }
 
    // erase the element from the end of a list

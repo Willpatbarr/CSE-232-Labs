@@ -202,17 +202,35 @@ public:
    // Vector size fill constructor: allocate space for four and fill with 10
    void test_construct_sizeFourFill()
    {  // setup
-        // VALUE: 99
+      Spy s(99);
+      Spy::reset();
       // exercise
+      custom::vector<Spy> v(4, s);
       // verify
-        // Spy copy-construct: [99,99,99,99]
-        // Spy allocate: [99,99,99,99]
-        //      0    1    2    3
-        //    +----+----+----+----+
-        //    | 99 | 99 | 99 | 99 |
-        //    +----+----+----+----+
-      assertUnit(NOT_YET_IMPLEMENTED);
+      assertUnit(Spy::numCopy() == 4);   // copy [99,99,99,99]
+      assertUnit(Spy::numAlloc() == 4);   // allocate [99,99,99,99]
+      assertUnit(Spy::numCopyMove() == 0);
+      assertUnit(Spy::numDestructor() == 0);
+      assertUnit(Spy::numDelete() == 0);
+      assertUnit(Spy::numAssign() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
+      assertUnit(Spy::numDefault() == 0);
+      assertUnit(Spy::numNondefault() == 0);
+      //      0    1    2    3
+      //    +----+----+----+----+
+      //    | 99 | 99 | 99 | 99 |
+      //    +----+----+----+----+
+      assertUnit(v.numElements == 4);
+      assertUnit(v.numCapacity == 4);
+      if (v.numElements == 4)
+      {
+         assertUnit(v.data[0] == Spy(99));
+         assertUnit(v.data[1] == Spy(99));
+         assertUnit(v.data[2] == Spy(99));
+         assertUnit(v.data[3] == Spy(99));
+      }
       // teardown
+      teardownStandardFixture(v);
    }
 
 
@@ -351,27 +369,58 @@ public:
    // Vector copy constructor: a 2-element, 4-capacity collection
    void test_constructCopy_partiallyFilled()
    {  // setup
-        // SRC:
-        //      0    1    2    3
-        //    +----+----+----+----+
-        //    | 26 | 49 |    |    |
-        //    +----+----+----+----+
+      // SRC:
+      //      0    1    2    3
+      //    +----+----+----+----+
+      //    | 26 | 49 |    |    |
+      //    +----+----+----+----+
+      custom::vector<Spy> vSrc;
+      vSrc.data = vSrc.alloc.allocate(4);
+      vSrc.alloc.construct(&vSrc.data[0], Spy(26));
+      vSrc.alloc.construct(&vSrc.data[1], Spy(49));
+      vSrc.numElements = 2;
+      vSrc.numCapacity = 4;
+      Spy::reset();
       // exercise
+      custom::vector<Spy> vDes(vSrc);
       // verify
-        // Spy copy constructor: [26,49]
-        // Spy allocate: [26,49]
-        // SRC:
-        //      0    1    2    3
-        //    +----+----+----+----+
-        //    | 26 | 49 |    |    |
-        //    +----+----+----+----+
-        // DES:
-        //      0    1
-        //    +----+----+
-        //    | 26 | 49 |
-        //    +----+----+
-      assertUnit(NOT_YET_IMPLEMENTED);
+      assertUnit(Spy::numCopy() == 2);   // copy [26,49]
+      assertUnit(Spy::numAlloc() == 2);   // allocate [26,49]
+      assertUnit(Spy::numCopyMove() == 0);
+      assertUnit(Spy::numDestructor() == 0);
+      assertUnit(Spy::numDelete() == 0);
+      assertUnit(Spy::numAssign() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
+      assertUnit(Spy::numDefault() == 0);
+      assertUnit(Spy::numNondefault() == 0);
+      assertUnit(vSrc.data != vDes.data);
+      // SRC:
+      //      0    1    2    3
+      //    +----+----+----+----+
+      //    | 26 | 49 |    |    |
+      //    +----+----+----+----+
+      assertUnit(vSrc.numElements == 2);
+      assertUnit(vSrc.numCapacity == 4);
+      if (vSrc.numElements == 2)
+      {
+         assertUnit(vSrc.data[0] == Spy(26));
+         assertUnit(vSrc.data[1] == Spy(49));
+      }
+      // DES:
+      //      0    1
+      //    +----+----+
+      //    | 26 | 49 |
+      //    +----+----+
+      assertUnit(vDes.numElements == 2);
+      assertUnit(vDes.numCapacity == 2);
+      if (vDes.numElements == 2)
+      {
+         assertUnit(vDes.data[0] == Spy(26));
+         assertUnit(vDes.data[1] == Spy(49));
+      }
       // teardown
+      teardownStandardFixture(vSrc);
+      teardownStandardFixture(vDes);
    }
    
    /***************************************
@@ -672,21 +721,42 @@ public:
    // Vector resize: grow the standard fixture to 6 elements with default values
    void test_resize_fourSixDefault()
    {  // setup
-        //      0    1    2    3
-        //    +----+----+----+----+
-        //    | 26 | 49 | 67 | 89 |
-        //    +----+----+----+----+
+      //      0    1    2    3
+      //    +----+----+----+----+
+      //    | 26 | 49 | 67 | 89 |
+      //    +----+----+----+----+
+      custom::vector<Spy> v;
+      setupStandardFixture(v);
+      Spy::reset();
       // exercise
+      v.resize(6);
       // verify
-        // Spy copy-move: [26,49,67,89]
-        // Spy destory now-empty: [26,49,67,89]
-        // Spy create: [00,00]
-        //      0    1    2    3    4    5
-        //    +----+----+----+----+----+----+
-        //    | 26 | 49 | 67 | 89 | 00 | 00 |
-        //    +----+----+----+----+----+----+
-      assertUnit(NOT_YET_IMPLEMENTED);
+      assertUnit(Spy::numCopyMove() == 4);   // move [26,49,67,89]
+      assertUnit(Spy::numDestructor() == 4);   // destroy the now-empty [26,49,67,89]
+      assertUnit(Spy::numDefault() == 2);   // create [00,00]
+      assertUnit(Spy::numAlloc() == 0);
+      assertUnit(Spy::numCopy() == 0);
+      assertUnit(Spy::numDelete() == 0);
+      assertUnit(Spy::numAssign() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
+      assertUnit(Spy::numNondefault() == 0);
+      //      0    1    2    3    4    5
+      //    +----+----+----+----+----+----+
+      //    | 26 | 49 | 67 | 89 | 00 | 00 |
+      //    +----+----+----+----+----+----+
+      assertUnit(v.numElements == 6);
+      assertUnit(v.numCapacity == 6);
+      if (v.numElements == 6)
+      {
+         assertUnit(v.data[0] == Spy(26));
+         assertUnit(v.data[1] == Spy(49));
+         assertUnit(v.data[2] == Spy(67));
+         assertUnit(v.data[3] == Spy(89));
+         assertUnit(v.data[4] == Spy());
+         assertUnit(v.data[5] == Spy());
+      }
       // teardown
+      teardownStandardFixture(v);
    }
    
    // Vector resize: standard fixture to 6 elements with provided value 99
@@ -918,20 +988,40 @@ public:
    // Vector reserve: reserve six extra spots from the standard fixture
    void test_reserve_standardTen()
    {  // setup
-        //      0    1    2    3
-        //    +----+----+----+----+
-        //    | 26 | 49 | 67 | 89 |
-        //    +----+----+----+----+
+      //      0    1    2    3
+      //    +----+----+----+----+
+      //    | 26 | 49 | 67 | 89 |
+      //    +----+----+----+----+
+      custom::vector<Spy> v;
+      setupStandardFixture(v);
+      Spy::reset();
       // exercise
+      v.reserve(10);
       // verify
-        // Spy copy-move [26,49,67,89]
-        // Spy destroy the now-empty [26,49,67,89]
-        //      0    1    2    3    4    5    6    7    8    9
-        //    +----+----+----+----+----+----+----+----+----+----+
-        //    | 26 | 49 | 67 | 89 |    |    |    |    |    |    |
-        //    +----+----+----+----+----+----+----+----+----+----+
-      assertUnit(NOT_YET_IMPLEMENTED);
+      assertUnit(Spy::numCopyMove() == 4);   // move [26,49,67,89]
+      assertUnit(Spy::numDestructor() == 4);   // destroy the now-empty [26,49,67,89]
+      assertUnit(Spy::numAlloc() == 0);
+      assertUnit(Spy::numCopy() == 0);
+      assertUnit(Spy::numDelete() == 0);
+      assertUnit(Spy::numAssign() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
+      assertUnit(Spy::numDefault() == 0);
+      assertUnit(Spy::numNondefault() == 0);
+      //      0    1    2    3    4    5    6    7    8    9
+      //    +----+----+----+----+----+----+----+----+----+----+
+      //    | 26 | 49 | 67 | 89 |    |    |    |    |    |    |
+      //    +----+----+----+----+----+----+----+----+----+----+
+      assertUnit(v.numElements == 4);
+      assertUnit(v.numCapacity == 10);
+      if (v.numElements == 4)
+      {
+         assertUnit(v.data[0] == Spy(26));
+         assertUnit(v.data[1] == Spy(49));
+         assertUnit(v.data[2] == Spy(67));
+         assertUnit(v.data[3] == Spy(89));
+      }
       // teardown
+      teardownStandardFixture(v);
    }
    
    // Vector shrink to fit when already empty
@@ -1535,33 +1625,65 @@ public:
    // Vector assignment: when the destination is bigger than the source
    void test_assign_leftBigger()
    {  // setup
-        // SRC:
-        //      0    1
-        //    +----+----+
-        //    | 99 | 99 |
-        //    +----+----+
-        // DES:
-        //      0    1    2    3
-        //    +----+----+----+----+
-        //    | 26 | 49 | 67 | 89 |
-        //    +----+----+----+----+
+      // SRC:
+      //      0    1
+      //    +----+----+
+      //    | 99 | 99 |
+      //    +----+----+
+      custom::vector<Spy> vSrc;
+      vSrc.data = vSrc.alloc.allocate(2);
+      vSrc.alloc.construct(&vSrc.data[0], Spy(99));
+      vSrc.alloc.construct(&vSrc.data[1], Spy(99));
+      vSrc.numElements = 2;
+      vSrc.numCapacity = 2;
+      // DES:
+      //      0    1    2    3
+      //    +----+----+----+----+
+      //    | 26 | 49 | 67 | 89 |
+      //    +----+----+----+----+
+      custom::vector<Spy> vDes;
+      setupStandardFixture(vDes);
+      Spy::reset();
       // exercise
+      vDes = vSrc;
       // verify
-        // Spy assign 26<--99,49<--99
-        // Spy destroy [67,89]
-        // Spy delete [67,89]
-        // SRC:
-        //      0    1
-        //    +----+----+
-        //    | 99 | 99 |
-        //    +----+----+
-        // DES:
-        //      0    1    2    3
-        //    +----+----+----+----+
-        //    | 99 | 99 |    |    |
-        //    +----+----+----+----+
-      assertUnit(NOT_YET_IMPLEMENTED);
+      assertUnit(Spy::numAssign() == 2);   // assign 26<--99, 49<--99
+      assertUnit(Spy::numDestructor() == 2);   // destroy [67,89]
+      assertUnit(Spy::numDelete() == 2);   // delete [67,89]
+      assertUnit(Spy::numAlloc() == 0);
+      assertUnit(Spy::numCopy() == 0);
+      assertUnit(Spy::numCopyMove() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
+      assertUnit(Spy::numDefault() == 0);
+      assertUnit(Spy::numNondefault() == 0);
+      assertUnit(vSrc.data != vDes.data);
+      // SRC:
+      //      0    1
+      //    +----+----+
+      //    | 99 | 99 |
+      //    +----+----+
+      assertUnit(vSrc.numElements == 2);
+      assertUnit(vSrc.numCapacity == 2);
+      if (vSrc.numElements == 2)
+      {
+         assertUnit(vSrc.data[0] == Spy(99));
+         assertUnit(vSrc.data[1] == Spy(99));
+      }
+      // DES:
+      //      0    1    2    3
+      //    +----+----+----+----+
+      //    | 99 | 99 |    |    |
+      //    +----+----+----+----+
+      assertUnit(vDes.numElements == 2);
+      assertUnit(vDes.numCapacity == 4);
+      if (vDes.numElements == 2)
+      {
+         assertUnit(vDes.data[0] == Spy(99));
+         assertUnit(vDes.data[1] == Spy(99));
+      }
       // teardown
+      teardownStandardFixture(vSrc);
+      teardownStandardFixture(vDes);
    }
 
 
@@ -2075,21 +2197,44 @@ public:
    // Vector back: read an element from the back of a partially filled vector
    void test_back_partiallyfilled()
    {  // setup
-        //      0    1
-        //    +----+----+----+----+
-        //    | 11 | 22 |    |    |
-        //    +----+----+----+----+
-        // VALUE: 99
+      //      0    1    2    3
+      //    +----+----+----+----+
+      //    | 11 | 22 |    |    |
+      //    +----+----+----+----+
+      custom::vector<Spy> v;
+      v.data = v.alloc.allocate(4);
+      v.alloc.construct(&v.data[0], Spy(11));
+      v.alloc.construct(&v.data[1], Spy(22));
+      v.numElements = 2;
+      v.numCapacity = 4;
+      Spy value(99);
+      Spy::reset();
       // exercise
+      value = v.back();
       // verify
-        // Spy assign: 99 <-- 22
-        // VALUE: 22
-        //       0    2
-        //    +----+----+----+----+
-        //    | 11 | 22 |    |    |
-        //    +----+----+----+----+
-      assertUnit(NOT_YET_IMPLEMENTED);
+      assertUnit(Spy::numAssign() == 1);   // assign 99 <-- 22
+      assertUnit(Spy::numAlloc() == 0);
+      assertUnit(Spy::numCopy() == 0);
+      assertUnit(Spy::numCopyMove() == 0);
+      assertUnit(Spy::numDestructor() == 0);
+      assertUnit(Spy::numDelete() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
+      assertUnit(Spy::numDefault() == 0);
+      assertUnit(Spy::numNondefault() == 0);
+      assertUnit(value == Spy(22));
+      //      0    1    2    3
+      //    +----+----+----+----+
+      //    | 11 | 22 |    |    |
+      //    +----+----+----+----+
+      assertUnit(v.numElements == 2);
+      assertUnit(v.numCapacity == 4);
+      if (v.numElements == 2)
+      {
+         assertUnit(v.data[0] == Spy(11));
+         assertUnit(v.data[1] == Spy(22));
+      }
       // teardown
+      teardownStandardFixture(v);
    }
 
 
@@ -2260,20 +2405,38 @@ public:
    // Vector clear: from a partially filled vector
    void test_clear_partiallyFilled()
    {  // setup
-        //      0    1    2    3
-        //    +----+----+----+----+
-        //    | 26 | 49 |    |    |
-        //    +----+----+----+----+
+      //      0    1    2    3
+      //    +----+----+----+----+
+      //    | 26 | 49 |    |    |
+      //    +----+----+----+----+
+      custom::vector<Spy> v;
+      v.data = v.alloc.allocate(4);
+      v.alloc.construct(&v.data[0], Spy(26));
+      v.alloc.construct(&v.data[1], Spy(49));
+      v.numElements = 2;
+      v.numCapacity = 4;
+      Spy::reset();
       // exercise
+      v.clear();
       // verify
-        // Spy destroy: [26,49]
-        // Spy delete: [26,49]
-        //      0    1    2    3
-        //    +----+----+----+----+
-        //    |    |    |    |    |
-        //    +----+----+----+----+
-      assertUnit(NOT_YET_IMPLEMENTED);
+      assertUnit(Spy::numDestructor() == 2);   // destroy [26,49]
+      assertUnit(Spy::numDelete() == 2);   // delete [26,49]
+      assertUnit(Spy::numAlloc() == 0);
+      assertUnit(Spy::numCopy() == 0);
+      assertUnit(Spy::numCopyMove() == 0);
+      assertUnit(Spy::numAssign() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
+      assertUnit(Spy::numDefault() == 0);
+      assertUnit(Spy::numNondefault() == 0);
+      //      0    1    2    3
+      //    +----+----+----+----+
+      //    |    |    |    |    |
+      //    +----+----+----+----+
+      assertUnit(v.data != nullptr);
+      assertUnit(v.numElements == 0);
+      assertUnit(v.numCapacity == 4);
       // teardown
+      teardownStandardFixture(v);
    }
 
    
@@ -2353,24 +2516,47 @@ public:
    // Vector push back: add an element to the back when there is not room. Capacity should double
    void test_pushback_requireReallocate()
    {  // setup
-        //      0    1    2  
-        //    +----+----+----+
-        //    | 26 | 49 | 67 |
-        //    +----+----+----+
-        // VALUE: 99
+      //      0    1    2
+      //    +----+----+----+
+      //    | 26 | 49 | 67 |
+      //    +----+----+----+
+      custom::vector<Spy> v;
+      v.data = v.alloc.allocate(3);
+      v.alloc.construct(&v.data[0], Spy(26));
+      v.alloc.construct(&v.data[1], Spy(49));
+      v.alloc.construct(&v.data[2], Spy(67));
+      v.numElements = 3;
+      v.numCapacity = 3;
+      Spy value(99);
+      Spy::reset();
       // exercise
+      v.push_back(value);
       // verify
-        // Spy move: [26,49,67] 
-        // Spy destroy: [26,49,67]
-        // Spy copy: [99]
-        // Spy allocate: [99]
-        //      0    1    2    3    4    5   
-        //    +----+----+----+----+----+----+
-        //    | 26 | 49 | 67 | 99 |    |    |
-        //    +----+----+----+----+----+----+
-        // VALUE: 99
-      assertUnit(NOT_YET_IMPLEMENTED);
+      assertUnit(Spy::numCopyMove() == 3);   // move [26,49,67]
+      assertUnit(Spy::numDestructor() == 3);   // destroy the now-empty [26,49,67]
+      assertUnit(Spy::numCopy() == 1);   // copy [99]
+      assertUnit(Spy::numAlloc() == 1);   // allocate [99]
+      assertUnit(Spy::numDelete() == 0);
+      assertUnit(Spy::numAssign() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
+      assertUnit(Spy::numDefault() == 0);
+      assertUnit(Spy::numNondefault() == 0);
+      //      0    1    2    3    4    5
+      //    +----+----+----+----+----+----+
+      //    | 26 | 49 | 67 | 99 |    |    |
+      //    +----+----+----+----+----+----+
+      assertUnit(v.numElements == 4);
+      assertUnit(v.numCapacity == 6);
+      if (v.numElements == 4)
+      {
+         assertUnit(v.data[0] == Spy(26));
+         assertUnit(v.data[1] == Spy(49));
+         assertUnit(v.data[2] == Spy(67));
+         assertUnit(v.data[3] == Spy(99));
+      }
+      assertUnit(value == Spy(99));
       // teardown
+      teardownStandardFixture(v);
    }
 
    // Vector push back move: add an element to the back when empty
@@ -2571,20 +2757,30 @@ public:
    // Vector prefix increment: from middle of standard fixture
    void test_iterator_incrementFull()
    {  // setup
-        //      0    1    2    3
-        //    +----+----+----+----+
-        //    | 26 | 49 | 67 | 89 |
-        //    +----+----+----+----+
-        //           it
+      //      0    1    2    3
+      //    +----+----+----+----+
+      //    | 26 | 49 | 67 | 89 |
+      //    +----+----+----+----+
+      custom::vector<Spy> v;
+      setupStandardFixture(v);
+      custom::vector<Spy>::iterator it(v.data + 1);   // on [49]
+      Spy::reset();
       // exercise
+      ++it;
       // verify
-        //      0    1    2    3
-        //    +----+----+----+----+
-        //    | 26 | 49 | 67 | 89 |
-        //    +----+----+----+----+
-        //                it
-      assertUnit(NOT_YET_IMPLEMENTED);
+      assertUnit(Spy::numAlloc() == 0);
+      assertUnit(Spy::numCopy() == 0);
+      assertUnit(Spy::numCopyMove() == 0);
+      assertUnit(Spy::numDestructor() == 0);
+      assertUnit(Spy::numDelete() == 0);
+      assertUnit(Spy::numAssign() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
+      assertUnit(Spy::numDefault() == 0);
+      assertUnit(Spy::numNondefault() == 0);
+      assertUnit(it.p == v.data + 2);   // on [67]
+      assertStandardFixture(v);
       // teardown
+      teardownStandardFixture(v);
    }
 
    // Vector iterator dereference: from the middle of the standard fixture

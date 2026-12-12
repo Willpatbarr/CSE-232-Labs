@@ -70,6 +70,13 @@ public:
    unordered_set(Iterator first, Iterator last)
       : buckets(8), numElements(0), maxLoadFactor(1.0f)
    {
+      // start with just enough buckets for the items
+      size_t num = 0;
+      for (Iterator it = first; it != last; ++it)
+         ++num;
+      if (num > 0)
+         buckets.resize(min_buckets_required(num));
+
       for (; first != last; ++first)
          insert(*first);
    }

@@ -282,7 +282,17 @@ namespace custom
       numElements = 0;
       pHead = pTail = nullptr;
       for (size_t i = 0; i < num; i++)
-         push_back(T());
+      {
+         // make the value right in the node, with no temporary
+         Node* added = new Node();
+         added->pPrev = pTail;
+         if (pTail != nullptr)
+            pTail->pNext = added;
+         else
+            pHead = added;
+         pTail = added;
+         ++numElements;
+      }
    }
 
    /*****************************************
@@ -356,12 +366,27 @@ namespace custom
    template <typename T, typename A>
    list <T, A>& list <T, A> :: operator = (const list <T, A>& rhs)
    {
-      if (this != &rhs)
+      if (this == &rhs)
+         return *this;
+
+      // reuse the nodes we already have
+      Node* pDes = pHead;
+      Node* pSrc = rhs.pHead;
+      while (pDes != nullptr && pSrc != nullptr)
       {
-         // Build a separate copy first, then exchange ownership.
-         list <T, A> temp(rhs);
-         swap(temp);
+         pDes->data = pSrc->data;
+         pDes = pDes->pNext;
+         pSrc = pSrc->pNext;
       }
+
+      // rhs is bigger: add the rest
+      for (; pSrc != nullptr; pSrc = pSrc->pNext)
+         push_back(pSrc->data);
+
+      // we are bigger: remove the extras
+      while (numElements > rhs.numElements)
+         pop_back();
+
       return *this;
    }
 
@@ -375,9 +400,24 @@ namespace custom
    template <typename T, typename A>
    list <T, A>& list <T, A> :: operator = (const std::initializer_list<T>& rhs)
    {
-      // Make a new list from the values, then replace our old list.
-      list <T, A> temp(rhs);
-      swap(temp);
+      // reuse the nodes we already have
+      Node* pDes = pHead;
+      auto itSrc = rhs.begin();
+      while (pDes != nullptr && itSrc != rhs.end())
+      {
+         pDes->data = *itSrc;
+         pDes = pDes->pNext;
+         ++itSrc;
+      }
+
+      // rhs is bigger: add the rest
+      for (; itSrc != rhs.end(); ++itSrc)
+         push_back(*itSrc);
+
+      // we are bigger: remove the extras
+      while (numElements > rhs.size())
+         pop_back();
+
       return *this;
    }
 
