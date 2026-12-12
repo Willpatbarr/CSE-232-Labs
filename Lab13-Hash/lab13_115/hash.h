@@ -21,6 +21,7 @@
 
 #include "list.h"     // because this->buckets[0] is a list
 #include "vector.h"   // because this->buckets is a vector
+#include "pair.h"     // because insert() returns a pair
 #include <memory>     // for std::allocator
 #include <functional> // for std::hash
 #include <cmath>      // for std::ceil
@@ -78,18 +79,29 @@ public:
    //
    unordered_set& operator=(const unordered_set& rhs)
    {
+      unordered_set temp(rhs);
+      swap(temp);
       return *this;
    }
    unordered_set& operator=(unordered_set&& rhs)
    {
+      // rhs is left as a default set, and temp cleans up our old elements
+      unordered_set temp;
+      temp.swap(rhs);
+      swap(temp);
       return *this;
    }
    unordered_set& operator=(const std::initializer_list<T>& il)
    {
+      clear();
+      insert(il);
       return *this;
    }
    void swap(unordered_set& rhs)
    {
+      buckets.swap(rhs.buckets);
+      std::swap(numElements, rhs.numElements);
+      std::swap(maxLoadFactor, rhs.maxLoadFactor);
    }
 
    // 
@@ -134,7 +146,7 @@ public:
    //
    size_t bucket(const T& t)
    {
-      return (size_t)99;
+      return Hash()(t) % bucket_count();
    }
    iterator find(const T& t);
 
@@ -146,6 +158,7 @@ public:
    void rehash(size_t numBuckets);
    void reserve(size_t num)
    {
+      rehash(min_buckets_required(num));
    }
 
    // 
@@ -153,6 +166,9 @@ public:
    //
    void clear() noexcept
    {
+      for (auto & bucket : buckets)
+         bucket.clear();
+      numElements = 0;
    }
    iterator erase(const T& t);
 
@@ -205,7 +221,7 @@ private:
 
    size_t min_buckets_required(size_t num) const
    {
-      return (size_t)99;
+      return (size_t)std::ceil(num / maxLoadFactor);
    }
 
    custom::vector<custom::list<T,A>> buckets;  // each bucket in the hash
@@ -221,6 +237,7 @@ private:
 template <typename T, typename H, typename E, typename A>
 class unordered_set <T, H, E, A> ::iterator
 {
+   friend class unordered_set<T, H, E, A>;   // erase() needs itVector and itList
 public:
    //
    // Construct
@@ -389,9 +406,22 @@ private:
  * Remove one element from the unordered set
  ****************************************/
 template <typename T, typename Hash, typename E, typename A>
-typename unordered_set <T, Hash, E, A> ::iterator unordered_set<T,Hash,E,A>::erase(const T& t)
+typename unordered_set <T, Hash, E, A> ::iterator
+unordered_set<T, Hash, E, A>::erase(const T& t)
 {
-   return iterator();
+   iterator itErase = find(t);
+   if (itErase == end())
+      return itErase;   // not found
+
+   // step forward before the node is gone
+   iterator itNext = itErase;
+   ++itNext;
+
+   custom::list<T, A> & oneBucket = *itErase.itVector;
+   oneBucket.erase(itErase.itList);
+   --numElements;
+
+   return itNext;
 }
 
 /*****************************************
@@ -399,13 +429,33 @@ typename unordered_set <T, Hash, E, A> ::iterator unordered_set<T,Hash,E,A>::era
  * Insert one element into the hash
  ****************************************/
 template <typename T, typename H, typename E, typename A>
-custom::pair<typename custom::unordered_set<T, H, E, A>::iterator, bool> unordered_set<T, H, E, A>::insert(const T& t)
+custom::pair<typename custom::unordered_set<T, H, E, A>::iterator, bool>
+unordered_set<T, H, E, A>::insert(const T& t)
 {
-   return custom::pair<custom::unordered_set<T, H, E, A>::iterator, bool>(iterator(), true);
+   using VectorIterator = typename custom::vector<custom::list<T, A>>::iterator;
+
+   // already in the set
+   iterator itFound = find(t);
+   if (itFound != end())
+      return custom::pair<iterator, bool>(itFound, false);
+
+   // too full, so grow first
+   if (min_buckets_required(numElements + 1) > bucket_count())
+      rehash(bucket_count() * 2);
+
+   custom::list<T, A> & oneBucket = buckets[bucket(t)];   // after rehash, not before
+   oneBucket.push_back(t);
+   ++numElements;
+
+   VectorIterator itVector(&oneBucket);                           // which bucket
+   iterator itNew(buckets.end(), itVector, oneBucket.rbegin());   // rbegin = last item
+   return custom::pair<iterator, bool>(itNew, true);
 }
 template <typename T, typename H, typename E, typename A>
 void unordered_set<T, H, E, A>::insert(const std::initializer_list<T> & il)
 {
+   for (const T & item : il)
+      insert(item);   // skips duplicates
 }
 
 /*****************************************
@@ -415,6 +465,23 @@ void unordered_set<T, H, E, A>::insert(const std::initializer_list<T> & il)
 template <typename T, typename Hash, typename E, typename A>
 void unordered_set<T, Hash, E, A>::rehash(size_t numBuckets)
 {
+   if (numBuckets <= bucket_count())
+      return;   // only grows
+
+   custom::vector<custom::list<T, A>> biggerBuckets(numBuckets);
+   Hash hasher;
+
+   // move each item to its new bucket
+   for (auto & oneBucket : buckets)
+   {
+      for (T & item : oneBucket)
+      {
+         size_t iBucket = hasher(item) % numBuckets;   // new count, not old
+         biggerBuckets[iBucket].push_back(std::move(item));
+      }
+   }
+
+   buckets.swap(biggerBuckets);   // old buckets get destroyed
 }
 
 
@@ -423,9 +490,23 @@ void unordered_set<T, Hash, E, A>::rehash(size_t numBuckets)
  * Find an element in an unordered set
  ****************************************/
 template <typename T, typename H, typename E, typename A>
-typename unordered_set <T, H, E, A> ::iterator unordered_set<T, H, E, A>::find(const T& t)
+typename unordered_set <T, H, E, A> ::iterator
+unordered_set<T, H, E, A>::find(const T& t)
 {
-   return iterator();
+   using VectorIterator = typename custom::vector<custom::list<T, A>>::iterator;
+
+   custom::list<T, A> & oneBucket = buckets[bucket(t)];   // only place t can be
+   VectorIterator itVector(&oneBucket);                   // which bucket
+   E isEqual;                                             // client's version of ==
+
+   // check each item in the bucket
+   for (auto itList = oneBucket.begin(); itList != oneBucket.end(); ++itList)
+   {
+      if (isEqual(*itList, t))
+         return iterator(buckets.end(), itVector, itList);
+   }
+
+   return end();   // not found
 }
 
 /*****************************************
@@ -469,6 +550,7 @@ unordered_set<T, H, E, A>::iterator::operator ++ ()
 template <typename T, typename H, typename E, typename A>
 void swap(unordered_set<T,H,E,A>& lhs, unordered_set<T,H,E,A>& rhs)
 {
+   lhs.swap(rhs);
 }
 
 }

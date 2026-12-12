@@ -557,15 +557,37 @@ public:
    // find something at the front of the list of a hash
    void test_find_standardBack()
    {  // setup
-      // h[0] --> 31 
+      // h[0] --> 31
       // h[1] --> 49 67
-      // h[2] --> 59 
-      // h[3] --> 
-      //    s=[67]
+      // h[2] --> 59
+      // h[3] -->
+      custom::unordered_set<Spy> us;
+      setupStandardFixture(us);
+      custom::unordered_set<Spy>::iterator it = us.begin();
+      Spy s(67);
+      Spy::reset();
       // exercise
+      it = us.find(s);
       // verify
-      assertUnit(NOT_YET_IMPLEMENTED);
+      assertUnit(Spy::numAlloc() == 0);
+      assertUnit(Spy::numCopy() == 0);
+      assertUnit(Spy::numCopyMove() == 0);
+      assertUnit(Spy::numDestructor() == 0);
+      assertUnit(Spy::numDelete() == 0);
+      assertUnit(Spy::numAssign() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
+      assertUnit(Spy::numDefault() == 0);
+      assertUnit(Spy::numNondefault() == 0);
+      auto itVector = us.buckets.begin();
+      ++itVector;
+      assertUnit(it.itVectorEnd == us.buckets.end());
+      assertUnit(it.itVector == itVector);
+      assertUnit(it.itList == us.buckets[1].rbegin());
+      if (it.itList.p != nullptr)
+         assertUnit(*(it.itList) == Spy(67));
+      assertStandardFixture(us);
       // teardown
+      teardownStandardFixture(us);
    }
 
    // find something missing from an empty list
@@ -1457,24 +1479,58 @@ public:
    // rehash the standard hash to size 8
    void test_rehash_standard8()
    {  // setup
-      // h[0] --> 31 
+      // h[0] --> 31
       // h[1] --> 49 67
-      // h[2] --> 59 
-      // h[3] --> 
+      // h[2] --> 59
+      // h[3] -->
+      custom::unordered_set<Spy> us;
+      setupStandardFixture(us);
+      Spy::reset();
       // exercise
+      us.rehash(8);
       // verify
-      assertUnit(NOT_YET_IMPLEMENTED);
-      // copy move [31, 49, 67, 59]
-      // destructor [31, 49, 67, 59]
-      // h[0] --> 
-      // h[1] --> 
-      // h[2] -->  
-      // h[3] --> 
+      assertUnit(Spy::numCopyMove() == 4);   // [31, 49, 67, 59]
+      assertUnit(Spy::numDestructor() == 4);   // [31, 49, 67, 59]
+      assertUnit(Spy::numAlloc() == 0);
+      assertUnit(Spy::numCopy() == 0);
+      assertUnit(Spy::numDelete() == 0);
+      assertUnit(Spy::numAssign() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
+      assertUnit(Spy::numDefault() == 0);
+      assertUnit(Spy::numNondefault() == 0);
+      // h[0] -->
+      // h[1] -->
+      // h[2] -->
+      // h[3] -->
       // h[4] --> 31
       // h[5] --> 49 67
       // h[6] --> 59
-      // h[7] --> 
+      // h[7] -->
+      assertUnit(us.numElements == 4);
+      assertUnit(us.buckets.size() == 8);
+      assertUnit(us.maxLoadFactor == (float)1.3);
+      if (us.buckets.size() == 8)
+      {
+         assertUnit(us.buckets[0].size() == 0);
+         assertUnit(us.buckets[1].size() == 0);
+         assertUnit(us.buckets[2].size() == 0);
+         assertUnit(us.buckets[3].size() == 0);
+         assertUnit(us.buckets[4].size() == 1);
+         assertUnit(us.buckets[5].size() == 2);
+         assertUnit(us.buckets[6].size() == 1);
+         assertUnit(us.buckets[7].size() == 0);
+         if (!us.buckets[4].empty())
+            assertUnit(us.buckets[4].front() == Spy(31));
+         if (!us.buckets[5].empty())
+         {
+            assertUnit(us.buckets[5].front() == Spy(49));
+            assertUnit(us.buckets[5].back() == Spy(67));
+         }
+         if (!us.buckets[6].empty())
+            assertUnit(us.buckets[6].front() == Spy(59));
+      }
       // teardown
+      teardownStandardFixture(us);
    }
 
    // reserve enough buckets to fit 10 elements with the load factor at default 1.0
@@ -1567,22 +1623,55 @@ public:
    // reserve enough for 6 with load factor set to 1.0
    void test_reserve_standard6()
    {  // setup
-      // h[0] --> 31 
+      // h[0] --> 31
       // h[1] --> 49 67
-      // h[2] --> 59 
-      // h[3] --> 
+      // h[2] --> 59
+      // h[3] -->
+      custom::unordered_set<Spy> us;
+      setupStandardFixture(us);
+      us.maxLoadFactor = (float)1.0;
+      Spy::reset();
       // exercise
+      us.reserve(6);
       // verify
-      assertUnit(NOT_YET_IMPLEMENTED);
-      // copy move [31, 49, 67, 59]
-      // destructor [31, 49, 67, 59]
-      // h[0] --> 
+      assertUnit(Spy::numCopyMove() == 4);   // [31, 49, 67, 59]
+      assertUnit(Spy::numDestructor() == 4);   // [31, 49, 67, 59]
+      assertUnit(Spy::numAlloc() == 0);
+      assertUnit(Spy::numCopy() == 0);
+      assertUnit(Spy::numDelete() == 0);
+      assertUnit(Spy::numAssign() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
+      assertUnit(Spy::numDefault() == 0);
+      assertUnit(Spy::numNondefault() == 0);
+      // h[0] -->
       // h[1] --> 49 67
-      // h[2] --> 59 
-      // h[3] --> 
+      // h[2] --> 59
+      // h[3] -->
       // h[4] --> 31
-      // h[5] --> 
+      // h[5] -->
+      assertUnit(us.numElements == 4);
+      assertUnit(us.buckets.size() == 6);
+      assertUnit(us.maxLoadFactor == (float)1.0);
+      if (us.buckets.size() == 6)
+      {
+         assertUnit(us.buckets[0].size() == 0);
+         assertUnit(us.buckets[1].size() == 2);
+         assertUnit(us.buckets[2].size() == 1);
+         assertUnit(us.buckets[3].size() == 0);
+         assertUnit(us.buckets[4].size() == 1);
+         assertUnit(us.buckets[5].size() == 0);
+         if (!us.buckets[1].empty())
+         {
+            assertUnit(us.buckets[1].front() == Spy(49));
+            assertUnit(us.buckets[1].back() == Spy(67));
+         }
+         if (!us.buckets[2].empty())
+            assertUnit(us.buckets[2].front() == Spy(59));
+         if (!us.buckets[4].empty())
+            assertUnit(us.buckets[4].front() == Spy(31));
+      }
       // teardown
+      teardownStandardFixture(us);
    }
 
    //  reserve enough for 8 with load factor set to 0.5
@@ -1785,21 +1874,46 @@ public:
     // test that we can insert 44 into the standard hash
     void test_insert_standard44()
     {  // setup
-       // h[0] --> 31 
+       // h[0] --> 31
        // h[1] --> 49 67
-       // h[2] --> 59 
-       // h[3] --> 
-       // s = 44
+       // h[2] --> 59
+       // h[3] -->
+       custom::unordered_set<Spy> us;
+       setupStandardFixture(us);
+       custom::pair<custom::unordered_set<Spy>::iterator, bool> p;
+       Spy s(44);   // into slot (4+4)%4 = 0
+       Spy::reset();
        // exercise
+       p = us.insert(s);
        // verify
-       assertUnit(NOT_YET_IMPLEMENTED);
-       // allocate [44]
-       // copy     [44]
+       assertUnit(Spy::numAlloc() == 1);   // allocate [44]
+       assertUnit(Spy::numCopy() == 1);   // copy     [44]
+       assertUnit(Spy::numCopyMove() == 0);
+       assertUnit(Spy::numDestructor() == 0);
+       assertUnit(Spy::numDelete() == 0);
+       assertUnit(Spy::numAssign() == 0);
+       assertUnit(Spy::numAssignMove() == 0);
+       assertUnit(Spy::numDefault() == 0);
+       assertUnit(Spy::numNondefault() == 0);
+       assertUnit(p.first != us.end());
+       if (p.first != us.end())
+          assertUnit(*(p.first) == Spy(44));
+       assertUnit(p.second == true);
        // h[0] --> 31 [44]
        // h[1] --> 49 67
-       // h[2] --> 59 
-       // h[3] --> 
+       // h[2] --> 59
+       // h[3] -->
+       assertUnit(us.numElements == 5);
+       assertUnit(us.buckets[0].size() == 2);
+       if (us.buckets[0].size() == 2)
+       {
+          assertUnit(us.buckets[0].back() == Spy(44));
+          us.buckets[0].pop_back();
+          us.numElements = 4;
+       }
+       assertStandardFixture(us);
        // teardown
+       teardownStandardFixture(us);
     }
 
     // test that we can insert 67 into the empty hash
@@ -2053,18 +2167,43 @@ public:
    // increment of standard hash where there is more than one element
    void test_iterator_increment_moreInBucket()
    {  // setup
-      // h[0] --> 31 
+      // h[0] --> 31
       // h[1] --> [49] 67
-      // h[2] --> 59 
-      // h[3] --> 
+      // h[2] --> 59
+      // h[3] -->
+      custom::unordered_set<Spy> us;
+      setupStandardFixture(us);
+      custom::unordered_set<Spy>::iterator it = us.begin();
+      ++(it.itVector);
+      it.itList = us.buckets[1].begin();
+      assert(*(it.itList) == Spy(49));
+      Spy::reset();
       // exercise
+      ++it;
       // verify
-      assertUnit(NOT_YET_IMPLEMENTED);
-      // h[0] --> 31 
+      assertUnit(Spy::numAlloc() == 0);
+      assertUnit(Spy::numCopy() == 0);
+      assertUnit(Spy::numCopyMove() == 0);
+      assertUnit(Spy::numDestructor() == 0);
+      assertUnit(Spy::numDelete() == 0);
+      assertUnit(Spy::numAssign() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
+      assertUnit(Spy::numDefault() == 0);
+      assertUnit(Spy::numNondefault() == 0);
+      // h[0] --> 31
       // h[1] --> 49 [67]
-      // h[2] --> 59 
-      // h[3] --> 
+      // h[2] --> 59
+      // h[3] -->
+      auto itVectorCheck = us.buckets.begin();
+      ++itVectorCheck;
+      assertUnit(it.itVectorEnd == us.buckets.end());
+      assertUnit(it.itVector == itVectorCheck);
+      assertUnit(it.itList == us.buckets[1].rbegin());
+      if (it.itList.p != nullptr)
+         assertUnit(*(it.itList) == Spy(67));
+      assertStandardFixture(us);
       // teardown
+      teardownStandardFixture(us);
    }
 
    // increment of standard hash where we need to go to the next bucket
@@ -2345,18 +2484,37 @@ public:
    // local iterator increment for multiple element bucket
    void test_localIterator_increment_multiple()
    {  // setup
-      // h[0] --> 31 
+      // h[0] --> 31
       // h[1] --> [49] 67
-      // h[2] --> 59 
-      // h[3] --> 
+      // h[2] --> 59
+      // h[3] -->
+      custom::unordered_set<Spy> us;
+      setupStandardFixture(us);
+      custom::unordered_set<Spy>::local_iterator it;
+      it.itList = us.buckets[1].begin();
+      Spy::reset();
       // exercise
+      ++it;
       // verify
-      assertUnit(NOT_YET_IMPLEMENTED);
-      // h[0] --> 31 
+      assertUnit(Spy::numAlloc() == 0);
+      assertUnit(Spy::numCopy() == 0);
+      assertUnit(Spy::numCopyMove() == 0);
+      assertUnit(Spy::numDestructor() == 0);
+      assertUnit(Spy::numDelete() == 0);
+      assertUnit(Spy::numAssign() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
+      assertUnit(Spy::numDefault() == 0);
+      assertUnit(Spy::numNondefault() == 0);
+      // h[0] --> 31
       // h[1] --> 49 [67]
-      // h[2] --> 59 
-      // h[3] --> 
+      // h[2] --> 59
+      // h[3] -->
+      assertUnit(it.itList == us.buckets[1].rbegin());
+      if (it.itList.p != nullptr)
+         assertUnit(*(it.itList) == Spy(67));
+      assertStandardFixture(us);
       // teardown
+      teardownStandardFixture(us);
    }
 
 
@@ -2388,19 +2546,41 @@ public:
    // clear all the elements from the standard fixture
    void test_clear_standard()
    {  // setup
-      // h[0] --> 31 
+      // h[0] --> 31
       // h[1] --> 49 67
-      // h[2] --> 59 
-      // h[3] --> 
+      // h[2] --> 59
+      // h[3] -->
+      custom::unordered_set<Spy> us;
+      setupStandardFixture(us);
+      Spy::reset();
       // exercise
+      us.clear();
       // verify
-      // delete  [31,49,67,59]
-      // destroy [31,49,67,59]
-      // h[0] --> 
-      // h[1] --> 
-      // h[2] -->  
-      // h[3] --> 
+      assertUnit(Spy::numDelete() == 4);   // delete  [31, 49, 67, 59]
+      assertUnit(Spy::numDestructor() == 4);   // destroy [31, 49, 67, 59]
+      assertUnit(Spy::numAlloc() == 0);
+      assertUnit(Spy::numCopy() == 0);
+      assertUnit(Spy::numCopyMove() == 0);
+      assertUnit(Spy::numAssign() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
+      assertUnit(Spy::numDefault() == 0);
+      assertUnit(Spy::numNondefault() == 0);
+      // h[0] -->
+      // h[1] -->
+      // h[2] -->
+      // h[3] -->
+      assertUnit(us.numElements == 0);
+      assertUnit(us.buckets.size() == 4);
+      assertUnit(us.maxLoadFactor == (float)1.3);
+      if (us.buckets.size() == 4)
+      {
+         assertUnit(us.buckets[0].size() == 0);
+         assertUnit(us.buckets[1].size() == 0);
+         assertUnit(us.buckets[2].size() == 0);
+         assertUnit(us.buckets[3].size() == 0);
+      }
       // teardown
+      teardownStandardFixture(us);
    }
 
    // erase an empty hash
@@ -2625,21 +2805,53 @@ public:
    // erase the last element on the entire hash
    void test_erase_standardLast()
    {  // setup
-      // h[0] --> 31 
-      // h[1] --> 49 67
-      // h[2] --> 59 
-      // h[3] --> 
-      // s = 59
-      // exercise
-      // verify
-      assertUnit(NOT_YET_IMPLEMENTED);
-      // delete  [59]
-      // destroy [59]
       // h[0] --> 31
       // h[1] --> 49 67
-      // h[2] --> 
-      // h[3] --> 
+      // h[2] --> 59
+      // h[3] -->
+      custom::unordered_set<Spy> us;
+      setupStandardFixture(us);
+      Spy s(59);
+      custom::unordered_set<Spy>::iterator it = us.begin();
+      Spy::reset();
+      // exercise
+      it = us.erase(s);
+      // verify
+      assertUnit(Spy::numDelete() == 1);   // delete  [59]
+      assertUnit(Spy::numDestructor() == 1);   // destroy [59]
+      assertUnit(Spy::numAlloc() == 0);
+      assertUnit(Spy::numCopy() == 0);
+      assertUnit(Spy::numCopyMove() == 0);
+      assertUnit(Spy::numAssign() == 0);
+      assertUnit(Spy::numAssignMove() == 0);
+      assertUnit(Spy::numDefault() == 0);
+      assertUnit(Spy::numNondefault() == 0);
+      assertUnit(it.itVectorEnd == us.buckets.end());
+      assertUnit(it.itVector == us.buckets.end());
+      assertUnit(it.itList == us.buckets[0].end());
+      // h[0] --> 31
+      // h[1] --> 49 67
+      // h[2] -->
+      // h[3] -->
+      assertUnit(us.numElements == 3);
+      assertUnit(us.buckets.size() == 4);
+      assertUnit(us.maxLoadFactor == (float)1.3);
+      if (us.buckets.size() == 4)
+      {
+         assertUnit(us.buckets[0].size() == 1);
+         assertUnit(us.buckets[1].size() == 2);
+         assertUnit(us.buckets[2].size() == 0);
+         assertUnit(us.buckets[3].size() == 0);
+         if (!us.buckets[0].empty())
+            assertUnit(us.buckets[0].front() == Spy(31));
+         if (!us.buckets[1].empty())
+         {
+            assertUnit(us.buckets[1].front() == Spy(49));
+            assertUnit(us.buckets[1].back() == Spy(67));
+         }
+      }
       // teardown
+      teardownStandardFixture(us);
    }
 
    /*************************************************************
